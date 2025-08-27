@@ -14,7 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      time_blocks: {
+        Row: {
+          blocks: number
+          color: string
+          created_at: string
+          date: string | null
+          id: string
+          name: string
+          start_time: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          blocks?: number
+          color?: string
+          created_at?: string
+          date?: string | null
+          id?: string
+          name: string
+          start_time?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          blocks?: number
+          color?: string
+          created_at?: string
+          date?: string | null
+          id?: string
+          name?: string
+          start_time?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
