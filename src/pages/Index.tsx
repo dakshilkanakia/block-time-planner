@@ -1,15 +1,27 @@
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { TimeBlock, ScheduledBlock } from "@/types/timeBlock";
 import TimeBlockForm from "@/components/TimeBlockForm";
 import TimeBlockCalendar from "@/components/TimeBlockCalendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, Calendar, Trash2, Target } from "lucide-react";
+import { Clock, Calendar, Trash2, Target, LogOut, User } from "lucide-react";
 import { format } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
+  const { user, signOut } = useAuth();
+  const { toast } = useToast();
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast({
+      title: "Signed out",
+      description: "You've been successfully signed out.",
+    });
+  };
 
   const handleAddBlock = (newBlock: TimeBlock) => {
     setTimeBlocks(prev => [...prev, newBlock]);
@@ -34,13 +46,30 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-hero">
       <div className="container mx-auto p-6 space-y-6">
         {/* Header */}
-        <div className="text-center space-y-2">
-          <h1 className="text-4xl font-bold text-foreground">
-            Time Block Planner
-          </h1>
-          <p className="text-muted-foreground text-lg">
-            Organize your day in 7.5-minute precision blocks
-          </p>
+        <div className="flex items-center justify-between">
+          <div className="text-center flex-1 space-y-2">
+            <h1 className="text-4xl font-bold text-foreground">
+              Time Block Planner
+            </h1>
+            <p className="text-muted-foreground text-lg">
+              Organize your day in 7.5-minute precision blocks
+            </p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <User className="w-4 h-4" />
+              <span>{user?.email}</span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSignOut}
+              className="flex items-center gap-2"
+            >
+              <LogOut className="w-4 h-4" />
+              Sign Out
+            </Button>
+          </div>
         </div>
 
         {/* Stats */}
