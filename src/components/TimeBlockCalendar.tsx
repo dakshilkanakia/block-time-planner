@@ -1,0 +1,138 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-react";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek } from "date-fns";
+import { ScheduledBlock } from "@/types/timeBlock";
+import { cn } from "@/lib/utils";
+
+interface TimeBlockCalendarProps {
+  scheduledBlocks: ScheduledBlock[];
+}
+
+const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
+  const [currentDate, setCurrentDate] = useState(new Date());
+  
+  const monthStart = startOfMonth(currentDate);
+  const monthEnd = endOfMonth(currentDate);
+  const calendarStart = startOfWeek(monthStart);
+  const calendarEnd = endOfWeek(monthEnd);
+  
+  const calendarDays = eachDayOfInterval({
+    start: calendarStart,
+    end: calendarEnd
+  });
+
+  const getBlocksForDay = (date: Date) => {
+    return scheduledBlocks.filter(block => 
+      block.date && isSameDay(block.date, date)
+    );
+  };
+
+  const getTotalBlocksForDay = (date: Date) => {
+    const dayBlocks = getBlocksForDay(date);
+    return dayBlocks.reduce((total, block) => total + block.blocks, 0);
+  };
+
+  const navigateMonth = (direction: 'prev' | 'next') => {
+    setCurrentDate(prev => 
+      direction === 'prev' ? subMonths(prev, 1) : addMonths(prev, 1)
+    );
+  };
+
+  return (
+    <Card className="bg-gradient-card shadow-soft border-0">
+      <CardHeader className="pb-4">
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-foreground">
+            <CalendarIcon className="w-5 h-5" />
+            {format(currentDate, "MMMM yyyy")}
+          </CardTitle>
+          <div className="flex gap-1">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => navigateMonth('prev')}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => navigateMonth('next')}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-7 gap-1 mb-4">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+            <div key={day} className="text-center text-sm font-medium text-muted-foreground p-2">
+              {day}
+            </div>
+          ))}
+        </div>
+        
+        <div className="grid grid-cols-7 gap-1">
+          {calendarDays.map(day => {
+            const dayBlocks = getBlocksForDay(day);
+            const totalBlocks = getTotalBlocksForDay(day);
+            const isCurrentMonth = isSameMonth(day, currentDate);
+            const isToday = isSameDay(day, new Date());
+            
+            return (
+              <div
+                key={day.toISOString()}
+                className={cn(
+                  "min-h-[80px] p-2 border border-border/50 rounded-lg transition-colors",
+                  isCurrentMonth ? "bg-background/50" : "bg-muted/30",
+                  isToday && "ring-2 ring-primary/50",
+                  dayBlocks.length > 0 && "bg-secondary/20"
+                )}
+              >
+                <div className="flex flex-col h-full">
+                  <span className={cn(
+                    "text-sm font-medium mb-1",
+                    isCurrentMonth ? "text-foreground" : "text-muted-foreground",
+                    isToday && "text-primary font-bold"
+                  )}>
+                    {format(day, "d")}
+                  </span>
+                  
+                  {dayBlocks.length > 0 && (
+                    <div className="space-y-1 flex-1">
+                      {dayBlocks.slice(0, 2).map(block => (
+                        <div
+                          key={block.id}
+                          className="text-xs p-1 rounded truncate"
+                          style={{ backgroundColor: block.color + '20', color: block.color }}
+                        >
+                          {block.name}
+                        </div>
+                      ))}
+                      {dayBlocks.length > 2 && (
+                        <div className="text-xs text-muted-foreground">
+                          +{dayBlocks.length - 2} more
+                        </div>
+                      )}
+                      {totalBlocks > 0 && (
+                        <Badge variant="secondary" className="text-xs">
+                          {totalBlocks} blocks
+                        </Badge>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default TimeBlockCalendar;
