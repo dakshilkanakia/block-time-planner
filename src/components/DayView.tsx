@@ -1,0 +1,262 @@
+import { useState, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Clock } from "lucide-react";
+import { format, parseISO, startOfDay, addMinutes, isSameHour, isWithinInterval } from "date-fns";
+import { ScheduledBlock } from "@/types/timeBlock";
+import { cn } from "@/lib/utils";
+
+interface DayViewProps {
+  selectedDate: Date;
+  scheduledBlocks: ScheduledBlock[];
+  onBackToCalendar: () => void;
+}
+
+// Convert UTC time to local timezone
+const toLocalTime = (utcTime: Date): Date => {
+  return new Date(utcTime.getTime());
+};
+
+// Generate 7.5-minute slots for an hour
+const generateHourSlots = (hour: number, date: Date) => {
+  const slots = [];
+  const hourStart = new Date(date);
+  hourStart.setHours(hour, 0, 0, 0);
+  
+  for (let i = 0; i < 8; i++) {
+    const slotStart = addMinutes(hourStart, i * 7.5);
+    slots.push({
+      start: slotStart,
+      end: addMinutes(slotStart, 7.5),
+      index: i
+    });
+  }
+  return slots;
+};
+
+const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewProps) => {
+  const [is24Hour, setIs24Hour] = useState(false);
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  
+  // Filter blocks for the selected date and convert to local time
+  const dayBlocks = useMemo(() => {
+    return scheduledBlocks
+      .filter(block => {
+        if (!block.date || !block.startTime) return false;
+        const blockDate = new Date(block.date);
+        return blockDate.toDateString() === selectedDate.toDateString();
+      })
+      .map(block => ({
+        ...block,
+        startTime: toLocalTime(block.startTime),
+        localEndTime: toLocalTime(addMinutes(block.startTime, block.blocks * 7.5))
+      }));
+  }, [scheduledBlocks, selectedDate]);
+
+  // Generate 24-hour structure
+  const hourlyStructure = useMemo(() => {
+    const hours = [];
+    
+    for (let hour = 0; hour < 24; hour++) {
+      const hourStart = new Date(selectedDate);
+      hourStart.setHours(hour, 0, 0, 0);
+      const hourEnd = new Date(selectedDate);
+      hourEnd.setHours(hour, 59, 59, 999);
+      
+      // Find blocks in this hour
+      const hourBlocks = dayBlocks.filter(block => 
+        isSameHour(block.startTime, hourStart)
+      );
+      
+      const slots = generateHourSlots(hour, selectedDate);
+      const hourData = {
+        hour,
+        hourStart,
+        hourEnd,
+        blocks: hourBlocks,
+        slots: slots.map(slot => {
+          const slotBlock = hourBlocks.find(block => 
+            isWithinInterval(slot.start, {
+              start: block.startTime,
+              end: block.localEndTime
+            })
+          );
+          return {
+            ...slot,
+            block: slotBlock,
+            isOccupied: !!slotBlock
+          };
+        })
+      };
+      
+      hours.push(hourData);
+    }
+    
+    return hours;
+  }, [dayBlocks, selectedDate]);
+
+  // Find continuous free periods
+  const findFreePeriodsInHour = (hourData: any) => {
+    const freePeriods = [];
+    let currentFreeStart = null;
+    let currentFreeCount = 0;
+    
+    hourData.slots.forEach((slot: any, index: number) => {
+      if (!slot.isOccupied) {
+        if (currentFreeStart === null) {
+          currentFreeStart = slot.start;
+        }
+        currentFreeCount++;
+      } else {
+        if (currentFreeStart && currentFreeCount > 0) {
+          freePeriods.push({
+            start: currentFreeStart,
+            end: hourData.slots[index - 1].end,
+            blocks: currentFreeCount
+          });
+        }
+        currentFreeStart = null;
+        currentFreeCount = 0;
+      }
+    });
+    
+    // Handle case where hour ends with free time
+    if (currentFreeStart && currentFreeCount > 0) {
+      freePeriods.push({
+        start: currentFreeStart,
+        end: hourData.slots[hourData.slots.length - 1].end,
+        blocks: currentFreeCount
+      });
+    }
+    
+    return freePeriods;
+  };
+
+  const formatTime = (date: Date) => {
+    if (is24Hour) {
+      return format(date, "HH:mm");
+    }
+    return format(date, "h:mm a");
+  };
+
+  const formatHour = (hour: number) => {
+    const date = new Date();
+    date.setHours(hour, 0, 0, 0);
+    if (is24Hour) {
+      return format(date, "HH:00");
+    }
+    return format(date, "h a");
+  };
+
+  return (
+    <Card className="bg-gradient-card shadow-soft border-0">
+      <CardHeader className="pb-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={onBackToCalendar}
+              className="flex items-center gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </Button>
+            <CardTitle className="flex items-center gap-2 text-foreground">
+              <Clock className="w-5 h-5" />
+              {format(selectedDate, "EEEE, MMMM d, yyyy")}
+            </CardTitle>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">{timezone}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIs24Hour(!is24Hour)}
+              className="text-xs"
+            >
+              {is24Hour ? "12h" : "24h"}
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2 max-h-[600px] overflow-y-auto">
+          {hourlyStructure.map((hourData) => {
+            const hasBlocks = hourData.blocks.length > 0;
+            const freePeriods = findFreePeriodsInHour(hourData);
+            
+            return (
+              <div
+                key={hourData.hour}
+                className={cn(
+                  "border border-border/50 rounded-lg p-3",
+                  hasBlocks ? "bg-secondary/10" : "bg-background/50"
+                )}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-semibold text-foreground">
+                    {formatHour(hourData.hour)} - {formatHour((hourData.hour + 1) % 24)}
+                  </h3>
+                  {!hasBlocks && (
+                    <Badge variant="secondary" className="text-xs">
+                      Available: 8 blocks (60 min)
+                    </Badge>
+                  )}
+                </div>
+                
+                {hasBlocks ? (
+                  <div className="space-y-1">
+                    {/* Show scheduled blocks */}
+                    {hourData.blocks.map((block) => (
+                      <div
+                        key={block.id}
+                        className="flex items-center justify-between p-2 rounded border"
+                        style={{ 
+                          backgroundColor: block.color + '20', 
+                          borderColor: block.color + '40' 
+                        }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium" style={{ color: block.color }}>
+                            {formatTime(block.startTime)} - {formatTime(block.localEndTime)}
+                          </span>
+                          <span className="text-sm text-foreground">{block.name}</span>
+                        </div>
+                        <Badge variant="outline" className="text-xs">
+                          {block.blocks} blocks
+                        </Badge>
+                      </div>
+                    ))}
+                    
+                    {/* Show free periods within the hour */}
+                    {freePeriods.map((period, index) => (
+                      <div
+                        key={`free-${index}`}
+                        className="flex items-center justify-between p-2 rounded bg-muted/30 border border-muted"
+                      >
+                        <span className="text-sm text-muted-foreground">
+                          Available: {formatTime(period.start)} - {formatTime(period.end)}
+                        </span>
+                        <Badge variant="secondary" className="text-xs">
+                          {period.blocks} blocks
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-4 text-muted-foreground">
+                    <span className="text-sm">No scheduled activities</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default DayView;

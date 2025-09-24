@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { TimeBlock, ScheduledBlock } from "@/types/timeBlock";
 import TimeBlockForm from "@/components/TimeBlockForm";
 import TimeBlockCalendar from "@/components/TimeBlockCalendar";
@@ -14,6 +15,46 @@ const Index = () => {
   const { user, signOut } = useAuth();
   const { toast } = useToast();
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Load time blocks from Supabase on component mount
+  useEffect(() => {
+    if (user) {
+      loadTimeBlocks();
+    }
+  }, [user]);
+
+  const loadTimeBlocks = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('time_blocks')
+        .select('*')
+        .eq('user_id', user?.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const formattedBlocks: TimeBlock[] = data?.map(block => ({
+        id: block.id,
+        name: block.name,
+        blocks: block.blocks,
+        color: block.color,
+        date: block.date ? new Date(block.date) : undefined,
+        startTime: block.start_time ? new Date(block.start_time) : undefined,
+      })) || [];
+
+      setTimeBlocks(formattedBlocks);
+    } catch (error) {
+      console.error('Error loading time blocks:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load time blocks.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -23,12 +64,72 @@ const Index = () => {
     });
   };
 
-  const handleAddBlock = (newBlock: TimeBlock) => {
-    setTimeBlocks(prev => [...prev, newBlock]);
+  const handleAddBlock = async (newBlock: TimeBlock) => {
+    try {
+      const { data, error } = await supabase
+        .from('time_blocks')
+        .insert({
+          user_id: user?.id,
+          name: newBlock.name,
+          blocks: newBlock.blocks,
+          color: newBlock.color,
+          date: newBlock.date?.toISOString().split('T')[0] || null,
+          start_time: newBlock.startTime?.toISOString() || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      const formattedBlock: TimeBlock = {
+        id: data.id,
+        name: data.name,
+        blocks: data.blocks,
+        color: data.color,
+        date: data.date ? new Date(data.date) : undefined,
+        startTime: data.start_time ? new Date(data.start_time) : undefined,
+      };
+
+      setTimeBlocks(prev => [formattedBlock, ...prev]);
+      
+      toast({
+        title: "Time block added",
+        description: `"${newBlock.name}" has been scheduled.`,
+      });
+    } catch (error) {
+      console.error('Error adding time block:', error);
+      toast({
+        title: "Error",
+        description: "Failed to add time block.",
+        variant: "destructive"
+      });
+    }
   };
 
-  const handleDeleteBlock = (id: string) => {
-    setTimeBlocks(prev => prev.filter(block => block.id !== id));
+  const handleDeleteBlock = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('time_blocks')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', user?.id);
+
+      if (error) throw error;
+
+      setTimeBlocks(prev => prev.filter(block => block.id !== id));
+      
+      toast({
+        title: "Time block deleted",
+        description: "The time block has been removed.",
+      });
+    } catch (error) {
+      console.error('Error deleting time block:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete time block.",
+        variant: "destructive"
+      });
+    }
   };
 
   const scheduledBlocks: ScheduledBlock[] = timeBlocks.filter(
@@ -44,7 +145,15 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-gradient-hero">
-      <div className="container mx-auto p-6 space-y-6">
+      {isLoading ? (
+        <div className="container mx-auto p-6 flex items-center justify-center min-h-screen">
+          <div className="text-center space-y-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+            <p className="text-muted-foreground">Loading your time blocks...</p>
+          </div>
+        </div>
+      ) : (
+        <div className="container mx-auto p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="text-center flex-1 space-y-2">
@@ -223,7 +332,8 @@ const Index = () => {
             )}
           </div>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

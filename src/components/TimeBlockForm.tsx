@@ -14,6 +14,17 @@ interface TimeBlockFormProps {
   onAddBlock: (block: TimeBlock) => void;
 }
 
+// Convert local time to UTC for storage
+const toUTCTime = (localDate: Date, timeString: string): Date => {
+  const [hours, minutes] = timeString.split(':').map(Number);
+  const localDateTime = new Date(localDate);
+  localDateTime.setHours(hours, minutes, 0, 0);
+  
+  // Convert to UTC by adjusting for timezone offset
+  const utcTime = new Date(localDateTime.getTime() - (localDateTime.getTimezoneOffset() * 60000));
+  return utcTime;
+};
+
 const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
   const [name, setName] = useState("");
   const [blocks, setBlocks] = useState<number>(1);
@@ -29,9 +40,7 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
     let startTime: Date | undefined;
     
     if (date && time) {
-      const [hours, minutes] = time.split(':').map(Number);
-      startTime = new Date(date);
-      startTime.setHours(hours, minutes, 0, 0);
+      startTime = toUTCTime(date, time);
     }
 
     const newBlock: TimeBlock = {

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-reac
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek } from "date-fns";
 import { ScheduledBlock } from "@/types/timeBlock";
 import { cn } from "@/lib/utils";
+import DayView from "./DayView";
 
 interface TimeBlockCalendarProps {
   scheduledBlocks: ScheduledBlock[];
@@ -13,6 +14,7 @@ interface TimeBlockCalendarProps {
 
 const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -40,6 +42,25 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
       direction === 'prev' ? subMonths(prev, 1) : addMonths(prev, 1)
     );
   };
+
+  const handleDayClick = (day: Date) => {
+    setSelectedDay(day);
+  };
+
+  const handleBackToCalendar = () => {
+    setSelectedDay(null);
+  };
+
+  // If a day is selected, show the day view
+  if (selectedDay) {
+    return (
+      <DayView
+        selectedDate={selectedDay}
+        scheduledBlocks={scheduledBlocks}
+        onBackToCalendar={handleBackToCalendar}
+      />
+    );
+  }
 
   return (
     <Card className="bg-gradient-card shadow-soft border-0">
@@ -87,11 +108,12 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
               <div
                 key={day.toISOString()}
                 className={cn(
-                  "min-h-[80px] p-2 border border-border/50 rounded-lg transition-colors",
+                  "min-h-[80px] p-2 border border-border/50 rounded-lg transition-colors cursor-pointer hover:bg-secondary/30",
                   isCurrentMonth ? "bg-background/50" : "bg-muted/30",
                   isToday && "ring-2 ring-primary/50",
                   dayBlocks.length > 0 && "bg-secondary/20"
                 )}
+                onClick={() => handleDayClick(day)}
               >
                 <div className="flex flex-col h-full">
                   <span className={cn(
