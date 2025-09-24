@@ -2,8 +2,10 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Clock, Globe } from "lucide-react";
 import { format, parseISO, startOfDay, addMinutes, isSameHour, isWithinInterval } from "date-fns";
+import { toZonedTime, fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import { ScheduledBlock } from "@/types/timeBlock";
 import { cn } from "@/lib/utils";
 
@@ -13,13 +15,26 @@ interface DayViewProps {
   onBackToCalendar: () => void;
 }
 
-// Convert UTC time to local timezone
-const toLocalTime = (utcTime: Date): Date => {
-  return new Date(utcTime.getTime());
+const COMMON_TIMEZONES = [
+  'America/New_York',
+  'America/Chicago', 
+  'America/Denver',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Europe/Paris',
+  'Asia/Tokyo',
+  'Asia/Shanghai',
+  'Australia/Sydney',
+  'UTC'
+];
+
+// Convert UTC time to specified timezone
+const convertToTimezone = (utcTime: Date, timezone: string): Date => {
+  return toZonedTime(utcTime, timezone);
 };
 
-// Generate 7.5-minute slots for an hour
-const generateHourSlots = (hour: number, date: Date) => {
+// Generate 7.5-minute slots for an hour in specified timezone
+const generateHourSlots = (hour: number, date: Date, timezone: string) => {
   const slots = [];
   const hourStart = new Date(date);
   hourStart.setHours(hour, 0, 0, 0);
@@ -37,22 +52,28 @@ const generateHourSlots = (hour: number, date: Date) => {
 
 const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewProps) => {
   const [is24Hour, setIs24Hour] = useState(false);
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
   
-  // Filter blocks for the selected date and convert to local time
+  // Filter blocks for the selected date and convert to specified timezone
   const dayBlocks = useMemo(() => {
     return scheduledBlocks
       .filter(block => {
         if (!block.date || !block.startTime) return false;
-        const blockDate = new Date(block.date);
-        return blockDate.toDateString() === selectedDate.toDateString();
+        // Compare dates properly using startOfDay
+        const blockDate = startOfDay(new Date(block.date));
+        const selectedStartOfDay = startOfDay(selectedDate);
+        return blockDate.getTime() === selectedStartOfDay.getTime();
       })
-      .map(block => ({
-        ...block,
-        startTime: toLocalTime(block.startTime),
-        localEndTime: toLocalTime(addMinutes(block.startTime, block.blocks * 7.5))
-      }));
-  }, [scheduledBlocks, selectedDate]);
+      .map(block => {
+        const zonedStartTime = convertToTimezone(block.startTime, timezone);
+        const zonedEndTime = convertToTimezone(addMinutes(block.startTime, block.blocks * 7.5), timezone);
+        return {
+          ...block,
+          startTime: zonedStartTime,
+          localEndTime: zonedEndTime
+        };
+      });
+  }, [scheduledBlocks, selectedDate, timezone]);
 
   // Generate 24-hour structure
   const hourlyStructure = useMemo(() => {
@@ -64,24 +85,24 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
       const hourEnd = new Date(selectedDate);
       hourEnd.setHours(hour, 59, 59, 999);
       
-      // Find blocks in this hour
-      const hourBlocks = dayBlocks.filter(block => 
-        isSameHour(block.startTime, hourStart)
-      );
+      // Find blocks that overlap with this hour
+      const hourBlocks = dayBlocks.filter(block => {
+        const blockStart = block.startTime;
+        const blockEnd = block.localEndTime;
+        return blockStart < hourEnd && blockEnd > hourStart;
+      });
       
-      const slots = generateHourSlots(hour, selectedDate);
+      const slots = generateHourSlots(hour, selectedDate, timezone);
       const hourData = {
         hour,
         hourStart,
         hourEnd,
         blocks: hourBlocks,
         slots: slots.map(slot => {
-          const slotBlock = hourBlocks.find(block => 
-            isWithinInterval(slot.start, {
-              start: block.startTime,
-              end: block.localEndTime
-            })
-          );
+          const slotBlock = hourBlocks.find(block => {
+            // Check if the slot overlaps with the block
+            return slot.start < block.localEndTime && slot.end > block.startTime;
+          });
           return {
             ...slot,
             block: slotBlock,
@@ -169,7 +190,19 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
             </CardTitle>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">{timezone}</span>
+            <Select value={timezone} onValueChange={setTimezone}>
+              <SelectTrigger className="w-[180px] text-sm">
+                <Globe className="w-4 h-4 mr-2" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COMMON_TIMEZONES.map((tz) => (
+                  <SelectItem key={tz} value={tz}>
+                    {tz.replace('_', ' ')}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Button
               variant="outline"
               size="sm"
