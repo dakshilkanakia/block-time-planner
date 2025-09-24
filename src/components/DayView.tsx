@@ -56,13 +56,14 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
   
   // Filter blocks for the selected date and convert to specified timezone
   const dayBlocks = useMemo(() => {
+    const selectedKey = format(selectedDate, 'yyyy-MM-dd');
     return scheduledBlocks
       .filter(block => {
         if (!block.date || !block.startTime) return false;
-        // Compare dates properly using startOfDay
-        const blockDate = startOfDay(new Date(block.date));
-        const selectedStartOfDay = startOfDay(selectedDate);
-        return blockDate.getTime() === selectedStartOfDay.getTime();
+        const blockKey = typeof (block.date as any) === 'string'
+          ? (block.date as any as string)
+          : formatInTimeZone(block.date as Date, 'UTC', 'yyyy-MM-dd');
+        return blockKey === selectedKey;
       })
       .map(block => {
         const zonedStartTime = convertToTimezone(block.startTime, timezone);
@@ -71,7 +72,7 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
           ...block,
           startTime: zonedStartTime,
           localEndTime: zonedEndTime
-        };
+        } as ScheduledBlock & { localEndTime: Date };
       });
   }, [scheduledBlocks, selectedDate, timezone]);
 
@@ -162,7 +163,8 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
   };
 
   const formatHour = (hour: number) => {
-    const date = new Date();
+    // Build a date on the selected day to avoid DST issues
+    const date = new Date(selectedDate);
     date.setHours(hour, 0, 0, 0);
     if (is24Hour) {
       return format(date, "HH:00");

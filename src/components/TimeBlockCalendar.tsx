@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, startOfDay } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek } from "date-fns";
+import { formatInTimeZone } from "date-fns-tz";
 import { ScheduledBlock } from "@/types/timeBlock";
 import { cn } from "@/lib/utils";
 import DayView from "./DayView";
@@ -27,12 +28,13 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
   });
 
   const getBlocksForDay = (date: Date) => {
+    const dayKey = format(date, 'yyyy-MM-dd');
     return scheduledBlocks.filter(block => {
       if (!block.date) return false;
-      // Compare dates properly using startOfDay
-      const blockDate = startOfDay(new Date(block.date));
-      const compareDate = startOfDay(date);
-      return blockDate.getTime() === compareDate.getTime();
+      const blockKey = typeof (block.date as any) === 'string'
+        ? (block.date as any as string)
+        : formatInTimeZone(block.date as Date, 'UTC', 'yyyy-MM-dd');
+      return blockKey === dayKey;
     });
   };
 

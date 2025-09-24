@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Clock, Calendar, Trash2, Target, LogOut, User } from "lucide-react";
 import { format } from "date-fns";
+import { formatInTimeZone } from "date-fns-tz";
 import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
@@ -39,7 +40,7 @@ const Index = () => {
         name: block.name,
         blocks: block.blocks,
         color: block.color,
-        date: block.date ? new Date(block.date) : undefined,
+        date: block.date ? new Date(`${block.date}T00:00:00Z`) : undefined,
         startTime: block.start_time ? new Date(block.start_time) : undefined,
       })) || [];
 
@@ -73,8 +74,8 @@ const Index = () => {
           name: newBlock.name,
           blocks: newBlock.blocks,
           color: newBlock.color,
-          date: newBlock.date?.toISOString().split('T')[0] || null,
-          start_time: newBlock.startTime?.toISOString() || null,
+          date: newBlock.date ? formatInTimeZone(newBlock.date, 'UTC', 'yyyy-MM-dd') : null,
+          start_time: newBlock.startTime ? newBlock.startTime.toISOString() : null,
         })
         .select()
         .single();
@@ -86,7 +87,7 @@ const Index = () => {
         name: data.name,
         blocks: data.blocks,
         color: data.color,
-        date: data.date ? new Date(data.date) : undefined,
+        date: data.date ? new Date(`${data.date}T00:00:00Z`) : undefined,
         startTime: data.start_time ? new Date(data.start_time) : undefined,
       };
 
@@ -310,7 +311,7 @@ const Index = () => {
                             </Badge>
                             {block.date && (
                               <Badge variant="secondary">
-                                {format(block.date, "MMM d")}
+                                {formatInTimeZone(block.date, 'UTC', 'MMM d')}
                                 {block.startTime && ` at ${format(block.startTime, "h:mm a")}`}
                               </Badge>
                             )}
