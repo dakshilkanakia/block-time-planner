@@ -28,6 +28,7 @@ const toUTCTime = (localDate: Date, timeString: string): Date => {
 const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
   const [name, setName] = useState("");
   const [blocks, setBlocks] = useState<number>(1);
+  const [blocksInput, setBlocksInput] = useState<string>("1");
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -57,6 +58,7 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
     // Reset form
     setName("");
     setBlocks(1);
+    setBlocksInput("1");
     setDate(undefined);
     setTime("");
   };
@@ -95,8 +97,22 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
                 type="number"
                 min="1"
                 max="192"
-                value={blocks}
-                onChange={(e) => setBlocks(Math.max(1, parseInt(e.target.value) || 1))}
+                value={blocksInput}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setBlocksInput(value);
+                  
+                  const numValue = parseInt(value);
+                  if (!isNaN(numValue) && numValue >= 1 && numValue <= 192) {
+                    setBlocks(numValue);
+                  }
+                }}
+                onBlur={() => {
+                  if (blocksInput === '' || parseInt(blocksInput) < 1) {
+                    setBlocksInput("1");
+                    setBlocks(1);
+                  }
+                }}
                 className="w-20 sm:w-24 no-zoom"
               />
               <div className="flex items-center gap-1 text-xs sm:text-sm text-muted-foreground">
