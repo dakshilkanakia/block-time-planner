@@ -5,8 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { CalendarIcon, Clock, Plus } from "lucide-react";
+import { CalendarIcon, Clock, Plus, RotateCcw } from "lucide-react";
 import { format } from "date-fns";
 import { TimeBlock } from "@/types/timeBlock";
 
@@ -32,6 +34,35 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurringFrequency, setRecurringFrequency] = useState<string>("daily");
+
+  // Generate recurring dates
+  const generateRecurringDates = (startDate: Date, frequency: string, count: number): Date[] => {
+    const dates = [startDate];
+    const currentDate = new Date(startDate);
+    
+    for (let i = 1; i < count; i++) {
+      const nextDate = new Date(currentDate);
+      
+      switch (frequency) {
+        case 'daily':
+          nextDate.setDate(currentDate.getDate() + 1);
+          break;
+        case 'weekly':
+          nextDate.setDate(currentDate.getDate() + 7);
+          break;
+        case 'monthly':
+          nextDate.setDate(currentDate.getDate() + 28); // 4 weeks
+          break;
+      }
+      
+      dates.push(new Date(nextDate));
+      currentDate.setTime(nextDate.getTime());
+    }
+    
+    return dates;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,16 +75,38 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
       startTime = toUTCTime(date, time);
     }
 
-    const newBlock: TimeBlock = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      blocks,
-      date,
-      startTime,
-      color: `hsl(${Math.random() * 360}, 65%, 55%)`
-    };
+    const baseColor = `hsl(${Math.random() * 360}, 65%, 55%)`;
 
-    onAddBlock(newBlock);
+    if (isRecurring && date && time) {
+      // Create recurring blocks
+      const recurringCounts = { daily: 30, weekly: 4, monthly: 12 };
+      const count = recurringCounts[recurringFrequency as keyof typeof recurringCounts];
+      const recurringDates = generateRecurringDates(date, recurringFrequency, count);
+      
+      recurringDates.forEach((recurringDate, index) => {
+        const recurringStartTime = toUTCTime(recurringDate, time);
+        const newBlock: TimeBlock = {
+          id: crypto.randomUUID(),
+          name: name.trim(),
+          blocks,
+          date: recurringDate,
+          startTime: recurringStartTime,
+          color: baseColor
+        };
+        onAddBlock(newBlock);
+      });
+    } else {
+      // Create single block
+      const newBlock: TimeBlock = {
+        id: crypto.randomUUID(),
+        name: name.trim(),
+        blocks,
+        date,
+        startTime,
+        color: baseColor
+      };
+      onAddBlock(newBlock);
+    }
     
     // Reset form
     setName("");
@@ -61,11 +114,39 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
     setBlocksInput("1");
     setDate(undefined);
     setTime("");
+    setIsRecurring(false);
+    setRecurringFrequency("daily");
   };
 
   const totalMinutes = blocks * 7.5;
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
+
+  // Check if recurring is enabled (requires both date and time)
+  const canRecur = !!(date && time);
+  
+  // Get recurring preview
+  const getRecurringPreview = () => {
+    if (!isRecurring || !date || !time) return "";
+    
+    const counts = { daily: 30, weekly: 4, monthly: 12 };
+    const count = counts[recurringFrequency as keyof typeof counts];
+    const endDate = new Date(date);
+    
+    switch (recurringFrequency) {
+      case 'daily':
+        endDate.setDate(date.getDate() + count - 1);
+        break;
+      case 'weekly':
+        endDate.setDate(date.getDate() + (count - 1) * 7);
+        break;
+      case 'monthly':
+        endDate.setDate(date.getDate() + (count - 1) * 28);
+        break;
+    }
+    
+    return `${count} instances from ${format(date, "MMM d")} to ${format(endDate, "MMM d")}`;
+  };
 
   return (
     <Card className="bg-gradient-card shadow-soft border-0">
@@ -169,8 +250,49 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
             </div>
           </div>
 
+          {/* Recurring Options */}
+          {canRecur && (
+            <div className="space-y-3 p-3 bg-secondary/20 rounded-lg border">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <RotateCcw className="w-4 h-4 text-primary" />
+                  <Label htmlFor="recurring" className="text-sm font-medium">
+                    Make this recurring
+                  </Label>
+                </div>
+                <Switch
+                  id="recurring"
+                  checked={isRecurring}
+                  onCheckedChange={setIsRecurring}
+                />
+              </div>
+              
+              {isRecurring && (
+                <div className="space-y-2">
+                  <Label className="text-sm">Repeat frequency</Label>
+                  <Select value={recurringFrequency} onValueChange={setRecurringFrequency}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="daily">Daily</SelectItem>
+                      <SelectItem value="weekly">Weekly</SelectItem>
+                      <SelectItem value="monthly">Monthly</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  {getRecurringPreview() && (
+                    <div className="text-xs text-muted-foreground bg-background/50 p-2 rounded">
+                      {getRecurringPreview()}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <Button type="submit" className="w-full bg-gradient-primary hover:opacity-90 transition-opacity">
-            Add Time Block
+            {isRecurring ? "Add Recurring Blocks" : "Add Time Block"}
           </Button>
         </form>
       </CardContent>
