@@ -67,14 +67,14 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
 
   return (
     <Card className="bg-gradient-card shadow-soft border-0">
-      <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-2 text-foreground">
-          <Plus className="w-5 h-5" />
+      <CardHeader className="pb-3 sm:pb-4">
+        <CardTitle className="flex items-center gap-2 text-foreground text-lg sm:text-xl">
+          <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
           Schedule Time Block
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <CardContent className="p-4 sm:p-6">
+        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Task Name</Label>
             <Input
@@ -82,13 +82,14 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Enter task or activity name"
+              className="no-zoom"
               required
             />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="blocks">Time Blocks (7.5 min each)</Label>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <Input
                 id="blocks"
                 type="number"
@@ -96,10 +97,10 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
                 max="192"
                 value={blocks}
                 onChange={(e) => setBlocks(Math.max(1, parseInt(e.target.value) || 1))}
-                className="w-24"
+                className="w-20 sm:w-24 no-zoom"
               />
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <Clock className="w-4 h-4" />
+              <div className="flex items-center gap-1 text-xs sm:text-sm text-muted-foreground">
+                <Clock className="w-3 h-3 sm:w-4 sm:h-4" />
                 <span>
                   {hours > 0 && `${hours}h `}
                   {minutes > 0 && `${minutes}m`}
@@ -108,19 +109,19 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-2">
-              <Label>Date (Optional)</Label>
+              <Label className="text-sm">Date (Optional)</Label>
               <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal",
+                      "w-full justify-start text-left font-normal text-sm",
                       !date && "text-muted-foreground"
                     )}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <CalendarIcon className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                     {date ? format(date, "MMM d, yyyy") : "Any date"}
                   </Button>
                 </PopoverTrigger>
@@ -140,13 +141,14 @@ const TimeBlockForm = ({ onAddBlock }: TimeBlockFormProps) => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="time">Time (Optional)</Label>
+              <Label htmlFor="time" className="text-sm">Time (Optional)</Label>
               <Input
                 id="time"
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
                 placeholder="Any time"
+                className="text-sm no-zoom"
               />
             </div>
           </div>

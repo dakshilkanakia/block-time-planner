@@ -154,67 +154,68 @@ const Index = () => {
           </div>
         </div>
       ) : (
-        <div className="container mx-auto p-6 space-y-6">
+        <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="text-center flex-1 space-y-2">
-            <h1 className="text-4xl font-bold text-foreground">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-center sm:text-left flex-1 space-y-2">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
               Time Block Planner
             </h1>
-            <p className="text-muted-foreground text-lg">
+            <p className="text-muted-foreground text-sm sm:text-base lg:text-lg">
               Organize your day in 7.5-minute precision blocks
             </p>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <User className="w-4 h-4" />
-              <span>{user?.email}</span>
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+              <User className="w-3 h-3 sm:w-4 sm:h-4" />
+              <span className="truncate max-w-[150px] sm:max-w-none">{user?.email}</span>
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={handleSignOut}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 text-xs sm:text-sm"
             >
-              <LogOut className="w-4 h-4" />
-              Sign Out
+              <LogOut className="w-3 h-3 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Sign Out</span>
+              <span className="sm:hidden">Out</span>
             </Button>
           </div>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <Card className="bg-gradient-card shadow-soft border-0">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <Target className="w-8 h-8 text-primary" />
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <Target className="w-6 h-6 sm:w-8 sm:h-8 text-primary" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Blocks</p>
-                  <p className="text-2xl font-bold">{timeBlocks.length}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Total Blocks</p>
+                  <p className="text-xl sm:text-2xl font-bold">{timeBlocks.length}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card className="bg-gradient-card shadow-soft border-0">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <Calendar className="w-8 h-8 text-success" />
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <Calendar className="w-6 h-6 sm:w-8 sm:h-8 text-success" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Scheduled</p>
-                  <p className="text-2xl font-bold">{scheduledBlocks.length}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Scheduled</p>
+                  <p className="text-xl sm:text-2xl font-bold">{scheduledBlocks.length}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-card shadow-soft border-0">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <Clock className="w-8 h-8 text-accent" />
+          <Card className="bg-gradient-card shadow-soft border-0 sm:col-span-2 lg:col-span-1">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <Clock className="w-6 h-6 sm:w-8 sm:h-8 text-accent" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Scheduled Time</p>
-                  <p className="text-2xl font-bold">
+                  <p className="text-xs sm:text-sm text-muted-foreground">Scheduled Time</p>
+                  <p className="text-xl sm:text-2xl font-bold">
                     {scheduledHours > 0 && `${scheduledHours}h `}
                     {scheduledMinutesRemainder > 0 && `${scheduledMinutesRemainder}m`}
                     {totalScheduledMinutes === 0 && '0m'}
@@ -225,14 +226,14 @@ const Index = () => {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
           {/* Form */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 order-2 lg:order-1">
             <TimeBlockForm onAddBlock={handleAddBlock} />
           </div>
 
           {/* Calendar */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 order-1 lg:order-2">
             <TimeBlockCalendar scheduledBlocks={scheduledBlocks} />
           </div>
         </div>

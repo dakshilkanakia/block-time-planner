@@ -174,32 +174,33 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
 
   return (
     <Card className="bg-gradient-card shadow-soft border-0">
-      <CardHeader className="pb-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <CardHeader className="pb-3 sm:pb-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Button 
               variant="outline" 
               size="sm"
               onClick={onBackToCalendar}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 text-xs sm:text-sm"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-3 h-3 sm:w-4 sm:h-4" />
               Back
             </Button>
-            <CardTitle className="flex items-center gap-2 text-foreground">
-              <Clock className="w-5 h-5" />
-              {format(selectedDate, "EEEE, MMMM d, yyyy")}
+            <CardTitle className="flex items-center gap-2 text-foreground text-sm sm:text-base">
+              <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">{format(selectedDate, "EEEE, MMMM d, yyyy")}</span>
+              <span className="sm:hidden">{format(selectedDate, "MMM d")}</span>
             </CardTitle>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <Select value={timezone} onValueChange={setTimezone}>
-              <SelectTrigger className="w-[180px] text-sm">
-                <Globe className="w-4 h-4 mr-2" />
+              <SelectTrigger className="w-full sm:w-[140px] lg:w-[180px] text-xs sm:text-sm">
+                <Globe className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {COMMON_TIMEZONES.map((tz) => (
-                  <SelectItem key={tz} value={tz}>
+                  <SelectItem key={tz} value={tz} className="text-xs sm:text-sm">
                     {tz.replace('_', ' ')}
                   </SelectItem>
                 ))}
@@ -209,15 +210,15 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
               variant="outline"
               size="sm"
               onClick={() => setIs24Hour(!is24Hour)}
-              className="text-xs"
+              className="text-xs px-2 sm:px-3"
             >
               {is24Hour ? "12h" : "24h"}
             </Button>
           </div>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-2 max-h-[600px] overflow-y-auto">
+      <CardContent className="p-3 sm:p-6">
+        <div className="space-y-2 max-h-[500px] sm:max-h-[600px] overflow-y-auto mobile-scroll">
           {hourlyStructure.map((hourData) => {
             const hasBlocks = hourData.blocks.length > 0;
             const freePeriods = findFreePeriodsInHour(hourData);
@@ -226,16 +227,16 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
               <div
                 key={hourData.hour}
                 className={cn(
-                  "border border-border/50 rounded-lg p-3",
+                  "border border-border/50 rounded-lg p-2 sm:p-3",
                   hasBlocks ? "bg-secondary/10" : "bg-background/50"
                 )}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-semibold text-foreground">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                  <h3 className="font-semibold text-foreground text-sm sm:text-base">
                     {formatHour(hourData.hour)} - {formatHour((hourData.hour + 1) % 24)}
                   </h3>
                   {!hasBlocks && (
-                    <Badge variant="secondary" className="text-xs">
+                    <Badge variant="secondary" className="text-xs self-start sm:self-center">
                       Available: 8 blocks (60 min)
                     </Badge>
                   )}
@@ -247,19 +248,19 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
                     {hourData.blocks.map((block) => (
                       <div
                         key={block.id}
-                        className="flex items-center justify-between p-2 rounded border"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between p-2 rounded border gap-2"
                         style={{ 
                           backgroundColor: block.color + '20', 
                           borderColor: block.color + '40' 
                         }}
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium" style={{ color: block.color }}>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                          <span className="text-xs sm:text-sm font-medium" style={{ color: block.color }}>
                             {formatTime(block.startTime)} - {formatTime(block.localEndTime)}
                           </span>
-                          <span className="text-sm text-foreground">{block.name}</span>
+                          <span className="text-xs sm:text-sm text-foreground">{block.name}</span>
                         </div>
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" className="text-xs self-start sm:self-center">
                           {block.blocks} blocks
                         </Badge>
                       </div>
@@ -269,20 +270,20 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
                     {freePeriods.map((period, index) => (
                       <div
                         key={`free-${index}`}
-                        className="flex items-center justify-between p-2 rounded bg-muted/30 border border-muted"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between p-2 rounded bg-muted/30 border border-muted gap-2"
                       >
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-xs sm:text-sm text-muted-foreground">
                           Available: {formatTime(period.start)} - {formatTime(period.end)}
                         </span>
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="secondary" className="text-xs self-start sm:self-center">
                           {period.blocks} blocks
                         </Badge>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-4 text-muted-foreground">
-                    <span className="text-sm">No scheduled activities</span>
+                  <div className="text-center py-3 sm:py-4 text-muted-foreground">
+                    <span className="text-xs sm:text-sm">No scheduled activities</span>
                   </div>
                 )}
               </div>

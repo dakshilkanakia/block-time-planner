@@ -70,34 +70,36 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
 
   return (
     <Card className="bg-gradient-card shadow-soft border-0">
-      <CardHeader className="pb-4">
+      <CardHeader className="pb-3 sm:pb-4">
         <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-foreground">
-            <CalendarIcon className="w-5 h-5" />
-            {format(currentDate, "MMMM yyyy")}
+          <CardTitle className="flex items-center gap-2 text-foreground text-lg sm:text-xl">
+            <CalendarIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="text-sm sm:text-base">{format(currentDate, "MMMM yyyy")}</span>
           </CardTitle>
           <div className="flex gap-1">
             <Button 
               variant="outline" 
               size="sm"
               onClick={() => navigateMonth('prev')}
+              className="h-8 w-8 sm:h-9 sm:w-9 p-0"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-3 h-3 sm:w-4 sm:h-4" />
             </Button>
             <Button 
               variant="outline" 
               size="sm"
               onClick={() => navigateMonth('next')}
+              className="h-8 w-8 sm:h-9 sm:w-9 p-0"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4" />
             </Button>
           </div>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-7 gap-1 mb-4">
+      <CardContent className="p-3 sm:p-6">
+        <div className="grid grid-cols-7 gap-1 mb-3 sm:mb-4">
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-            <div key={day} className="text-center text-sm font-medium text-muted-foreground p-2">
+            <div key={day} className="text-center text-xs sm:text-sm font-medium text-muted-foreground p-1 sm:p-2">
               {day}
             </div>
           ))}
@@ -114,7 +116,7 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
               <div
                 key={day.toISOString()}
                 className={cn(
-                  "min-h-[80px] p-2 border border-border/50 rounded-lg transition-colors cursor-pointer hover:bg-secondary/30",
+                  "min-h-[60px] sm:min-h-[80px] p-1 sm:p-2 border border-border/50 rounded-lg transition-colors cursor-pointer hover:bg-secondary/30 touch-manipulation",
                   isCurrentMonth ? "bg-background/50" : "bg-muted/30",
                   isToday && "ring-2 ring-primary/50",
                   dayBlocks.length > 0 && "bg-secondary/20"
@@ -123,7 +125,7 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
               >
                 <div className="flex flex-col h-full">
                   <span className={cn(
-                    "text-sm font-medium mb-1",
+                    "text-xs sm:text-sm font-medium mb-1",
                     isCurrentMonth ? "text-foreground" : "text-muted-foreground",
                     isToday && "text-primary font-bold"
                   )}>
@@ -132,7 +134,7 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
                   
                   {dayBlocks.length > 0 && (
                     <div className="space-y-1 flex-1">
-                      {dayBlocks.slice(0, 2).map(block => (
+                      {dayBlocks.slice(0, 1).map(block => (
                         <div
                           key={block.id}
                           className="text-xs p-1 rounded truncate"
@@ -141,13 +143,13 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
                           {block.name}
                         </div>
                       ))}
-                      {dayBlocks.length > 2 && (
+                      {dayBlocks.length > 1 && (
                         <div className="text-xs text-muted-foreground">
-                          +{dayBlocks.length - 2} more
+                          +{dayBlocks.length - 1} more
                         </div>
                       )}
                       {totalBlocks > 0 && (
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="secondary" className="text-xs hidden sm:inline-flex">
                           {totalBlocks} blocks
                         </Badge>
                       )}
