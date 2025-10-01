@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Clock, Calendar, Trash2, Target, LogOut, User } from "lucide-react";
+import { Clock, Calendar, Trash2, Target, LogOut, User, Plus, List } from "lucide-react";
 import { format } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +18,8 @@ const Index = () => {
   const { toast } = useToast();
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'calendar' | 'add' | 'blocks'>('calendar');
+  const [isDayView, setIsDayView] = useState(false);
 
   // Load time blocks from Supabase on component mount
   useEffect(() => {
@@ -155,6 +157,244 @@ const Index = () => {
           </div>
         </div>
       ) : (
+        <>
+        {/* Mobile content (tabs) */}
+        <div className={`block md:hidden pb-20 ${activeTab === 'calendar' && isDayView ? 'h-screen overflow-hidden' : ''}` }>
+          <div className="container mx-auto p-4 pt-6 space-y-4" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 3rem)' }}>
+            {/* Header */}
+            {activeTab !== 'calendar' && (
+              <div className="flex items-center justify-between">
+                <h1 className="text-xl font-bold">Time Block Planner</h1>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSignOut}
+                  className="flex items-center gap-2 text-xs"
+                >
+                  <LogOut className="w-3 h-3" />
+                  Out
+                </Button>
+              </div>
+            )}
+
+            {/* Conditional sections by tab */}
+            {activeTab === 'calendar' && (
+              <div className="space-y-4 animate-in fade-in slide-in-from-right-2">
+                {!isDayView && (
+                  <div className="grid grid-cols-3 gap-2">
+                    <Card className="border-0">
+                      <CardContent className="p-3">
+                        <div className="text-center">
+                          <p className="text-[11px] text-muted-foreground">Total</p>
+                          <p className="text-lg font-bold">{timeBlocks.length}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card className="border-0">
+                      <CardContent className="p-3">
+                        <div className="text-center">
+                          <p className="text-[11px] text-muted-foreground">Scheduled</p>
+                          <p className="text-lg font-bold">{scheduledBlocks.length}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card className="border-0">
+                      <CardContent className="p-3">
+                        <div className="text-center">
+                          <p className="text-[11px] text-muted-foreground">Time</p>
+                          <p className="text-lg font-bold">
+                            {scheduledHours > 0 && `${scheduledHours}h `}
+                            {scheduledMinutesRemainder > 0 && `${scheduledMinutesRemainder}m`}
+                            {totalScheduledMinutes === 0 && '0m'}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
+                <TimeBlockCalendar scheduledBlocks={scheduledBlocks} onDayViewChange={setIsDayView} />
+              </div>
+            )}
+
+            {activeTab === 'add' && (
+              <div className="animate-in fade-in slide-in-from-right-2">
+                <TimeBlockForm onAddBlock={handleAddBlock} />
+              </div>
+            )}
+
+            {activeTab === 'blocks' && (
+              <div className="space-y-4 animate-in fade-in slide-in-from-right-2">
+                {/* Mini stats */}
+                <div className="grid grid-cols-2 gap-2">
+                  <Card className="border-0">
+                    <CardContent className="p-3">
+                      <div className="text-center">
+                        <p className="text-[11px] text-muted-foreground">Scheduled</p>
+                        <p className="text-lg font-bold">{scheduledBlocks.length}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-0">
+                    <CardContent className="p-3">
+                      <div className="text-center">
+                        <p className="text-[11px] text-muted-foreground">Unscheduled</p>
+                        <p className="text-lg font-bold">{unscheduledBlocks.length}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Lists */}
+                {unscheduledBlocks.length > 0 && (
+                  <Card className="bg-gradient-card shadow-soft border-0">
+                    <CardHeader>
+                      <CardTitle className="text-foreground">Unscheduled Blocks</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid gap-3">
+                        {unscheduledBlocks.map(block => {
+                          const totalMinutes = block.blocks * 7.5;
+                          const hours = Math.floor(totalMinutes / 60);
+                          const minutes = totalMinutes % 60;
+                          return (
+                            <div key={block.id} className="flex items-center justify-between p-3 rounded-lg border bg-background/50">
+                              <div className="flex items-center gap-3">
+                                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: block.color }} />
+                                <span className="font-medium">{block.name}</span>
+                                <Badge variant="outline">
+                                  {block.blocks} blocks ({hours > 0 && `${hours}h `}{minutes > 0 && `${minutes}m`})
+                                </Badge>
+                              </div>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Delete Time Block</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Are you sure you want to delete "{block.name}"? This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleDeleteBlock(block.id)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {scheduledBlocks.length > 0 && (
+                  <Card className="bg-gradient-card shadow-soft border-0">
+                    <CardHeader>
+                      <CardTitle className="text-foreground">Scheduled Blocks</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid gap-3">
+                        {scheduledBlocks.map(block => {
+                          const totalMinutes = block.blocks * 7.5;
+                          const hours = Math.floor(totalMinutes / 60);
+                          const minutes = totalMinutes % 60;
+                          return (
+                            <div key={block.id} className="flex items-center justify-between p-3 rounded-lg border bg-background/50">
+                              <div className="flex items-center gap-3">
+                                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: block.color }} />
+                                <span className="font-medium">{block.name}</span>
+                                <Badge variant="outline">
+                                  {block.blocks} blocks ({hours > 0 && `${hours}h `}{minutes > 0 && `${minutes}m`})
+                                </Badge>
+                                {block.date && (
+                                  <Badge variant="secondary">
+                                    {formatInTimeZone(block.date, 'UTC', 'MMM d')}
+                                    {block.startTime && ` at ${format(block.startTime, "h:mm a")}`}
+                                  </Badge>
+                                )}
+                              </div>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Delete Time Block</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Are you sure you want to delete "{block.name}"? This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleDeleteBlock(block.id)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Nav */}
+          <nav className="fixed bottom-0 left-0 right-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+            <div className="mx-auto max-w-md pt-2">
+              <div className="grid grid-cols-3">
+                <Button
+                  variant="ghost"
+                  className={`rounded-none py-3 flex flex-col gap-1 bg-transparent hover:bg-transparent focus-visible:ring-0 ${
+                    activeTab === 'calendar'
+                      ? 'text-primary hover:text-primary'
+                      : 'text-foreground hover:text-foreground'
+                  }`}
+                  onClick={() => setActiveTab('calendar')}
+                >
+                  <Calendar className="w-5 h-5" />
+                  <span className="text-[11px]">Calendar</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className={`rounded-none py-3 flex flex-col gap-1 bg-transparent hover:bg-transparent focus-visible:ring-0 ${
+                    activeTab === 'add'
+                      ? 'text-primary hover:text-primary'
+                      : 'text-foreground hover:text-foreground'
+                  }`}
+                  onClick={() => setActiveTab('add')}
+                >
+                  <Plus className="w-5 h-5" />
+                  <span className="text-[11px]">Add</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className={`rounded-none py-3 flex flex-col gap-1 bg-transparent hover:bg-transparent focus-visible:ring-0 ${
+                    activeTab === 'blocks'
+                      ? 'text-primary hover:text-primary'
+                      : 'text-foreground hover:text-foreground'
+                  }`}
+                  onClick={() => setActiveTab('blocks')}
+                >
+                  <List className="w-5 h-5" />
+                  <span className="text-[11px]">Blocks</span>
+                </Button>
+              </div>
+            </div>
+          </nav>
+        </div>
+
+        {/* Desktop content (original layout) */}
+        <div className="hidden md:block">
         <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -271,13 +511,13 @@ const Index = () => {
                           </div>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button 
-                                variant="ghost" 
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
@@ -340,13 +580,13 @@ const Index = () => {
                           </div>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button 
-                                variant="ghost" 
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
@@ -376,6 +616,8 @@ const Index = () => {
           </div>
         )}
         </div>
+        </div>
+        </>
       )}
     </div>
   );

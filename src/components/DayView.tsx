@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { ArrowLeft, Clock, Globe } from "lucide-react";
 import { format, parseISO, startOfDay, addMinutes, isSameHour, isWithinInterval } from "date-fns";
 import { toZonedTime, fromZonedTime, formatInTimeZone } from "date-fns-tz";
@@ -174,51 +175,50 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
 
   return (
     <Card className="bg-gradient-card shadow-soft border-0">
-      <CardHeader className="pb-3 sm:pb-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={onBackToCalendar}
-              className="flex items-center gap-2 text-xs sm:text-sm"
-            >
-              <ArrowLeft className="w-3 h-3 sm:w-4 sm:h-4" />
-              Back
-            </Button>
-            <CardTitle className="flex items-center gap-2 text-foreground text-sm sm:text-base">
-              <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="hidden sm:inline">{format(selectedDate, "EEEE, MMMM d, yyyy")}</span>
-              <span className="sm:hidden">{format(selectedDate, "MMM d")}</span>
-            </CardTitle>
+      <CardHeader className="pb-2 sm:pb-3">
+        {/* Row 1: Back | Date (center) | 12/24h */}
+        <div className="flex items-center justify-between gap-2">
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={onBackToCalendar}
+            className="flex items-center gap-2 text-xs sm:text-sm"
+          >
+            <ArrowLeft className="w-3 h-3 sm:w-4 sm:h-4" />
+          </Button>
+          <CardTitle className="flex items-center gap-2 text-foreground text-xs sm:text-base text-center flex-1 justify-center">
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="hidden sm:inline">{format(selectedDate, "EEEE, MMM d")}</span>
+            <span className="sm:hidden">{format(selectedDate, "MMM d")}</span>
+          </CardTitle>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] sm:text-xs text-muted-foreground">12h</span>
+            <Switch checked={is24Hour} onCheckedChange={setIs24Hour} />
+            <span className="text-[11px] sm:text-xs text-muted-foreground">24h</span>
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Select value={timezone} onValueChange={setTimezone}>
-              <SelectTrigger className="w-full sm:w-[140px] lg:w-[180px] text-xs sm:text-sm">
-                <Globe className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {COMMON_TIMEZONES.map((tz) => (
-                  <SelectItem key={tz} value={tz} className="text-xs sm:text-sm">
-                    {tz.replace('_', ' ')}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIs24Hour(!is24Hour)}
-              className="text-xs px-2 sm:px-3"
-            >
-              {is24Hour ? "12h" : "24h"}
-            </Button>
-          </div>
+        </div>
+        {/* Row 2: Timezone */}
+        <div className="mt-2 w-full">
+          <Select value={timezone} onValueChange={setTimezone}>
+            <SelectTrigger className="w-full text-xs sm:text-sm">
+              <Globe className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {COMMON_TIMEZONES.map((tz) => (
+                <SelectItem key={tz} value={tz} className="text-xs sm:text-sm">
+                  {tz.replace('_', ' ')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </CardHeader>
       <CardContent className="p-3 sm:p-6">
-        <div className="space-y-2 max-h-[500px] sm:max-h-[600px] overflow-y-auto mobile-scroll">
+        <div
+          className="space-y-2 overflow-y-auto mobile-scroll"
+          style={{ maxHeight: 'calc(100dvh - 56px - 200px - env(safe-area-inset-bottom))' }}
+        >
           {hourlyStructure.map((hourData) => {
             const hasBlocks = hourData.blocks.length > 0;
             const freePeriods = findFreePeriodsInHour(hourData);

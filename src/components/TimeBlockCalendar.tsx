@@ -11,9 +11,10 @@ import DayView from "./DayView";
 
 interface TimeBlockCalendarProps {
   scheduledBlocks: ScheduledBlock[];
+  onDayViewChange?: (isDayView: boolean) => void;
 }
 
-const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
+const TimeBlockCalendar = ({ scheduledBlocks, onDayViewChange }: TimeBlockCalendarProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   
@@ -51,10 +52,12 @@ const TimeBlockCalendar = ({ scheduledBlocks }: TimeBlockCalendarProps) => {
 
   const handleDayClick = (day: Date) => {
     setSelectedDay(day);
+    onDayViewChange?.(true);
   };
 
   const handleBackToCalendar = () => {
     setSelectedDay(null);
+    onDayViewChange?.(false);
   };
 
   // If a day is selected, show the day view
