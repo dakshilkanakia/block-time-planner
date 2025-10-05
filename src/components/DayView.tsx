@@ -16,6 +16,27 @@ interface DayViewProps {
   onBackToCalendar: () => void;
 }
 
+// Local types to avoid `any` and make the component strongly typed
+type BlockWithLocalEnd = ScheduledBlock & { localEndTime: Date };
+
+type Slot = {
+  start: Date;
+  end: Date;
+  index: number;
+  block?: BlockWithLocalEnd;
+  isOccupied?: boolean;
+};
+
+type HourData = {
+  hour: number;
+  hourStart: Date;
+  hourEnd: Date;
+  blocks: BlockWithLocalEnd[];
+  slots: Slot[];
+};
+
+type FreePeriod = { start: Date; end: Date; blocks: number };
+
 const COMMON_TIMEZONES = [
   'America/New_York',
   'America/Chicago', 
@@ -35,8 +56,8 @@ const convertToTimezone = (utcTime: Date, timezone: string): Date => {
 };
 
 // Generate 7.5-minute slots for an hour in specified timezone
-const generateHourSlots = (hour: number, date: Date, timezone: string) => {
-  const slots = [];
+const generateHourSlots = (hour: number, date: Date, timezone: string): Slot[] => {
+  const slots: Slot[] = [];
   const hourStart = new Date(date);
   hourStart.setHours(hour, 0, 0, 0);
   
@@ -56,13 +77,13 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
   const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
   
   // Filter blocks for the selected date and convert to specified timezone
-  const dayBlocks = useMemo(() => {
+  const dayBlocks = useMemo<BlockWithLocalEnd[]>(() => {
     const selectedKey = format(selectedDate, 'yyyy-MM-dd');
     return scheduledBlocks
       .filter(block => {
         if (!block.date || !block.startTime) return false;
-        const blockKey = typeof (block.date as any) === 'string'
-          ? (block.date as any as string)
+        const blockKey = typeof block.date === 'string'
+          ? block.date
           : formatInTimeZone(block.date as Date, 'UTC', 'yyyy-MM-dd');
         return blockKey === selectedKey;
       })
@@ -78,8 +99,8 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
   }, [scheduledBlocks, selectedDate, timezone]);
 
   // Generate 24-hour structure
-  const hourlyStructure = useMemo(() => {
-    const hours = [];
+  const hourlyStructure = useMemo<HourData[]>(() => {
+    const hours: HourData[] = [];
     
     for (let hour = 0; hour < 24; hour++) {
       const hourStart = new Date(selectedDate);
@@ -88,44 +109,44 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
       hourEnd.setHours(hour, 59, 59, 999);
       
       // Find blocks that overlap with this hour
-      const hourBlocks = dayBlocks.filter(block => {
+      const hourBlocks = dayBlocks.filter((block) => {
         const blockStart = block.startTime;
         const blockEnd = block.localEndTime;
         return blockStart < hourEnd && blockEnd > hourStart;
       });
       
       const slots = generateHourSlots(hour, selectedDate, timezone);
-      const hourData = {
+      const hourData: HourData = {
         hour,
         hourStart,
         hourEnd,
         blocks: hourBlocks,
-        slots: slots.map(slot => {
-          const slotBlock = hourBlocks.find(block => {
+        slots: slots.map((slot) => {
+          const slotBlock = hourBlocks.find((block) => {
             // Check if the slot overlaps with the block
             return slot.start < block.localEndTime && slot.end > block.startTime;
-          });
+          }) as BlockWithLocalEnd | undefined;
           return {
             ...slot,
             block: slotBlock,
-            isOccupied: !!slotBlock
+            isOccupied: !!slotBlock,
           };
-        })
+        }),
       };
       
       hours.push(hourData);
     }
     
     return hours;
-  }, [dayBlocks, selectedDate]);
+  }, [dayBlocks, selectedDate, timezone]);
 
   // Find continuous free periods
-  const findFreePeriodsInHour = (hourData: any) => {
-    const freePeriods = [];
-    let currentFreeStart = null;
+  const findFreePeriodsInHour = (hourData: HourData): FreePeriod[] => {
+    const freePeriods: FreePeriod[] = [];
+    let currentFreeStart: Date | null = null;
     let currentFreeCount = 0;
-    
-    hourData.slots.forEach((slot: any, index: number) => {
+
+    hourData.slots.forEach((slot, index) => {
       if (!slot.isOccupied) {
         if (currentFreeStart === null) {
           currentFreeStart = slot.start;
@@ -136,23 +157,23 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
           freePeriods.push({
             start: currentFreeStart,
             end: hourData.slots[index - 1].end,
-            blocks: currentFreeCount
+            blocks: currentFreeCount,
           });
         }
         currentFreeStart = null;
         currentFreeCount = 0;
       }
     });
-    
+
     // Handle case where hour ends with free time
     if (currentFreeStart && currentFreeCount > 0) {
       freePeriods.push({
         start: currentFreeStart,
         end: hourData.slots[hourData.slots.length - 1].end,
-        blocks: currentFreeCount
+        blocks: currentFreeCount,
       });
     }
-    
+
     return freePeriods;
   };
 
