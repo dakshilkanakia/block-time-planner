@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -173,8 +173,77 @@ const DayView = ({ selectedDate, scheduledBlocks, onBackToCalendar }: DayViewPro
     return format(date, "h a");
   };
 
+  // Edge-swipe back gesture (left-edge to right)
+  const swipeActiveRef = useRef(false);
+  const startXRef = useRef(0);
+  const startYRef = useRef(0);
+  const [swipeX, setSwipeX] = useState(0);
+  const [isSwiping, setIsSwiping] = useState(false);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    // Only activate if touch starts very close to the left edge
+    if (t.clientX <= 24) {
+      swipeActiveRef.current = true;
+      startXRef.current = t.clientX;
+      startYRef.current = t.clientY;
+      setIsSwiping(true);
+    } else {
+      swipeActiveRef.current = false;
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    // Allow vertical scroll; we only evaluate on end
+    // But if movement is strongly vertical, cancel gesture
+    if (!swipeActiveRef.current) return;
+    const t = e.touches[0];
+    const dx = t.clientX - startXRef.current;
+    const dy = Math.abs(t.clientY - startYRef.current);
+    // If user moves mostly vertical early, cancel swipe
+    if (dy > 40 && dx < 30) {
+      swipeActiveRef.current = false;
+      setIsSwiping(false);
+      setSwipeX(0);
+      return;
+    }
+    // Track horizontal drag (only to the right)
+    setSwipeX(Math.max(0, dx));
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!swipeActiveRef.current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startXRef.current;
+    const dy = Math.abs(t.clientY - startYRef.current);
+    swipeActiveRef.current = false;
+    // Trigger back if horizontal swipe right exceeds threshold and not too vertical
+    if (dx > 60 && dy < 60) {
+      // Animate off-screen to the right then navigate back
+      setIsSwiping(false);
+      setSwipeX(window.innerWidth);
+      setTimeout(() => {
+        setSwipeX(0);
+        onBackToCalendar();
+      }, 200);
+    } else {
+      // Animate back to original position
+      setIsSwiping(false);
+      setSwipeX(0);
+    }
+  };
+
   return (
-    <Card className="bg-gradient-card shadow-soft border-0">
+    <Card
+      className="bg-gradient-card shadow-soft border-0"
+      style={{
+        transform: `translateX(${swipeX}px)`,
+        transition: isSwiping ? 'none' : 'transform 200ms ease',
+      }}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
       <CardHeader className="pb-2 sm:pb-3">
         {/* Row 1: Back | Date (center) | 12/24h */}
         <div className="flex items-center justify-between gap-2">
